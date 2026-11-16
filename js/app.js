@@ -1,6 +1,6 @@
 // Konfirmasi Skripsi — SPA vanilla JS. Navigasi 0ms, optimistic UI, cache lokal, sinkron latar belakang.
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const S={kode:'',boot:null,prodi:'',cur:null,d:null,dec:{},pf:{},tok:localStorage.tok||'',adm:null,det:null,pg:0};
+const S={kode:'',boot:null,prodi:'',cur:null,d:null,dec:{},pf:{},tok:localStorage.tok||'',adm:null,det:null,pg:0,file:null,noJudul:0};
 const NF=['nama','nim','tempat','tgl','judul'],FL=[['nama','Nama Lengkap'],['nim','NIM'],['prodi','Program Studi'],['tempat','Tempat Lahir'],['tgl','Tanggal Lahir'],['judul','Judul Skripsi Final']];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ini=n=>n.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
@@ -51,13 +51,15 @@ const cache=()=>localStorage.adm=JSON.stringify(S.adm),cur=()=>S.adm.rows.find(r
 function enterAdmin(){if(localStorage.adm&&!S.adm)S.adm=JSON.parse(localStorage.adm);show('admin');nav('dash');if(S.adm)renderAdm();refresh()}
 async function refresh(){try{S.adm=await api('adminData',{token:S.tok});cache();renderAdm()}catch(e){/Sesi/.test(e.message)?logout():toast(e.message,'err')}}
 function logout(){S.tok='';S.adm=null;localStorage.removeItem('tok');localStorage.removeItem('adm');show('home')}
-function nav(p){$$('.apage').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));$$('aside a[data-n]').forEach(a=>a.classList.toggle('on',a.dataset.n===(p==='det'?'dash':p)));scrollTo(0,0);if(p==='det')renderDet()}
+function nav(p){$$('.apage').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));$$('aside a[data-n]').forEach(a=>a.classList.toggle('on',a.dataset.n===(p==='det'||p==='add'?'dash':p)));scrollTo(0,0);if(p==='det')renderDet()}
 function renderAdm(){const R=S.adm.rows,dn=R.filter(r=>r.status===DONE).length,n=R.length,pc=n?Math.round(dn/n*100):0;
  $('#stats').innerHTML=`<div class="card stat"><small>TOTAL MAHASISWA</small><b>${n}</b></div><div class="card stat"><small>SUDAH DIKONFIRMASI</small><b style="color:var(--g)">${dn}</b><div class="bar"><i style="width:${pc}%"></i></div></div><div class="card stat"><small>BELUM DIKONFIRMASI</small><b style="color:#b87400">${n-dn}</b><small>${n?100-pc:0}% tertunda</small></div>`;
  const pr={};R.forEach(r=>{const p=pr[r.prodi]=pr[r.prodi]||{t:0,d:0};p.t++;if(r.status===DONE)p.d++});
  $('#charts').innerHTML=`<div class="card"><b>Persentase Status Konfirmasi</b><div class="donut" style="background:conic-gradient(var(--g) 0 ${pc}%,var(--y) 0)"><span>${pc}%</span></div></div><div class="card"><b>Progres per Program Studi</b>${Object.entries(pr).map(([k,p])=>`<p><small style="display:flex;justify-content:space-between"><span>${esc(k)} (${p.t})</span><span>${p.d} selesai (${Math.round(p.d/p.t*100)}%)</span></small></p><div class="bar"><i style="width:${p.d/p.t*100}%"></i></div>`).join('')}</div>`;
  const fp=$('#fp'),v=fp.value;fp.innerHTML='<option value="">Prodi: Semua</option>'+Object.keys(pr).map(k=>`<option ${k===v?'selected':''}>${esc(k)}</option>`).join('');
- tbl();$('#kodeNow').textContent=S.adm.cfg.kode;$('#cu').value=S.adm.cfg.user;if(!$('#sUrl').value)$('#sUrl').value=S.adm.cfg.srcUrl;if(!$('#sTab').value)$('#sTab').value=S.adm.cfg.srcSheet;
+ tbl();$('#kodeNow').textContent=S.adm.cfg.kode;$('#cu').value=S.adm.cfg.user;
+ if(!$('#yUrl').value)$('#yUrl').value=S.adm.cfg.syncUrl||'';if(S.adm.cfg.syncSheet&&!$('#yTab').dataset.s){$('#yTab').value=S.adm.cfg.syncSheet;$('#yTab').dataset.s=1}
+ if(!$('#sUrl').value)$('#sUrl').value=S.adm.cfg.srcUrl;if(!$('#sTab').value)$('#sTab').value=S.adm.cfg.srcSheet;
  $('#lg').innerHTML=S.adm.log.map(l=>`<tr><td>${tm(l[0])}<td>${esc(l[1])}<td><span class="pill">${esc(l[2])}</span><td>${esc(l[3])}`).join('');
  if($('#p-det').classList.contains('on'))renderDet()}
 function tbl(){const q=$('#fq').value.toLowerCase(),p=$('#fp').value,s=$('#fs').value;
@@ -75,6 +77,9 @@ function admUpd(){const r=cur(),d={},ij=$('#e_ij').checked;['nama','tempat','tgl
  act(()=>{['nama','tempat','tgl','judul'].forEach(f=>{if(d[f]){if(f==='judul'&&!r.a.judul)r.a.judul=d[f];else r.k[f]=d[f]!==r.a[f]?d[f]:''}});r.ij=ij},'adminUpdate',{id:r.id,d,ij},'Perubahan tersimpan')}
 function admCan(){if(!confirm('Batalkan konfirmasi mahasiswa ini? Akses mahasiswa dibuka kembali.'))return;const r=cur();act(()=>{r.status='Belum Konfirmasi';r.waktu=''},'adminCancel',{id:r.id},'Konfirmasi dibatalkan')}
 function admDel(){if(!confirm('Hapus data mahasiswa ini secara permanen?'))return;const id=S.det;nav('dash');act(()=>S.adm.rows=S.adm.rows.filter(r=>r.id!==id),'adminDelete',{id},'Data dihapus')}
+async function admAdd(){const g=i=>$('#n_'+i).value.trim(),L=['prodi','nama','nim','tempat','tgl','judul'],o={};L.forEach(i=>o[i]=g(i));
+ if(!o.prodi||!o.nama||!o.nim)return toast('Prodi, Nama, dan NIM wajib diisi','err');
+ busy('#btnAddSave',1);try{const r=await api('adminAdd',{token:S.tok,...o,ij:$('#n_ij').checked});S.adm.rows.push(r);cache();renderAdm();L.forEach(i=>$('#n_'+i).value='');$('#n_ij').checked=false;toast('Mahasiswa ditambahkan');nav('dash')}catch(e){toast(e.message,'err')}busy('#btnAddSave',0)}
 async function doImp(a,p){busy('#btnSheet',1);try{const r=await api(a,{token:S.tok,reset:$('#reset').checked,...p});toast(`Impor: ${r.ok} berhasil, ${r.bad} bermasalah`);refresh()}catch(e){toast(e.message,'err')}busy('#btnSheet',0)}
 const KM={nama:/nama/i,nim:/nim/i,prodi:/prodi|program/i,tempat:/tempat/i,tgl:/tanggal|tgl/i,judul:/judul|skripsi/i};
 function xlsFile(file){const rd=new FileReader();rd.onload=()=>{const wb=XLSX.read(rd.result,{type:'array'}),js=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{raw:false,defval:''});
@@ -88,9 +93,8 @@ function tpl(){const H=['Prodi','Nama Lengkap','NIM','Tempat Lahir','Tanggal Lah
  ws['!cols']=[{wch:24},{wch:26},{wch:14},{wch:16},{wch:16},{wch:60}];
  const pt=XLSX.utils.aoa_to_sheet([['PETUNJUK PENGISIAN'],['1. Hapus 2 baris contoh pada sheet "Data", lalu isi data asli mulai baris ke-2.'],['2. Jangan ubah/hapus baris judul kolom (baris 1). Urutan kolom bebas, nama kolom harus mengandung: Prodi, Nama, NIM, Tempat, Tanggal, Judul.'],['3. Satu mahasiswa per baris. NIM harus unik (dipakai sebagai kunci saat impor ulang).'],['4. Tulis Tanggal Lahir sebagai teks, mis. 14 Mei 2001 (hindari format tanggal otomatis Excel).'],['5. Baris tanpa Prodi, Nama, atau NIM dihitung "bermasalah" dan dilewati.'],['6. Judul Skripsi Final boleh dikosongkan untuk mahasiswa yang belum mengisi revisi di link surat. Mahasiswa tersebut tidak bisa menyimpan konfirmasi sampai admin mengisi judulnya.']]);
  pt['!cols']=[{wch:110}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Data');XLSX.utils.book_append_sheet(wb,pt,'Petunjuk');XLSX.writeFile(wb,'Template_Impor_Konfirmasi_Skripsi.xlsx')}
-async function admAdd(){const g=i=>$('#n_'+i).value.trim(),L=['prodi','nama','nim','tempat','tgl','judul'],o={};L.forEach(i=>o[i]=g(i));
- if(!o.prodi||!o.nama||!o.nim)return toast('Prodi, Nama, dan NIM wajib diisi','err');
- busy('#btnAddSave',1);try{const r=await api('adminAdd',{token:S.tok,...o,ij:$('#n_ij').checked});S.adm.rows.push(r);cache();renderAdm();L.forEach(i=>$('#n_'+i).value='');$('#n_ij').checked=false;toast('Mahasiswa ditambahkan');nav('dash')}catch(e){toast(e.message,'err')}busy('#btnAddSave',0)}
+async function syncJudul(){busy('#btnSync',1);try{const r=await api('adminSyncJudul',{token:S.tok,url:$('#yUrl').value.trim(),sheet:$('#yTab').value.trim()});
+ $('#syncRes').innerHTML=`<p>✓ ${r.sumber} judul final ditemukan · <b>${r.updated}</b> diperbarui (${r.filled} sebelumnya kosong) · ${r.same} sudah sama · ${r.tanpaJudul} mahasiswa masih tanpa judul</p>`+(r.beda.length?`<b>Selisih pada yang sudah konfirmasi (tidak ditimpa):</b>`+r.beda.map(b=>`<p><small><b>${esc(b.nama)}</b> (${esc(b.nim)})<br>Di aplikasi ini: ${esc(b.lama)}<br>Di aplikasi pengajuan: ${esc(b.baru)}</small></p>`).join(''):'');toast('Sinkronisasi selesai');refresh()}catch(e){toast(e.message,'err')}busy('#btnSync',0)}
 async function setApi(p,ok){try{await api('adminSettings',{token:S.tok,...p});toast(ok);refresh()}catch(e){toast(e.message,'err')}}
 
 // ===== INIT =====
@@ -103,7 +107,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('#ap').onkeydown=e=>{if(e.key==='Enter')$('#btnAdm').click()};
  $$('aside a[data-n]').forEach(a=>a.onclick=()=>nav(a.dataset.n));$('#out').onclick=logout;
  ['fq','fp','fs'].forEach(i=>$('#'+i).oninput=()=>{S.pg=0;tbl()});$('#pv').onclick=()=>{S.pg=Math.max(0,S.pg-1);tbl()};$('#nx').onclick=()=>{S.pg++;tbl()};
- $('#btnRef').onclick=()=>{toast('Menyegarkan...');refresh()};$('#btnXls').onclick=xls;$('#btnTpl').onclick=tpl;$('#btnAddSave').onclick=admAdd;$('#addBk').onclick=()=>nav('dash');$('#btnAdd').onclick=()=>{$('#dlProdi').innerHTML=[...new Set(S.adm.rows.map(r=>r.prodi))].map(p=>`<option value="${esc(p)}">`).join('');nav('add')};
+ $('#btnRef').onclick=()=>{toast('Menyegarkan...');refresh()};$('#btnXls').onclick=xls;$('#btnTpl').onclick=tpl;$('#btnSync').onclick=syncJudul;
+ $('#btnAddSave').onclick=admAdd;$('#addBk').onclick=()=>nav('dash');$('#btnAdd').onclick=()=>{$('#dlProdi').innerHTML=[...new Set(S.adm.rows.map(r=>r.prodi))].map(p=>`<option value="${esc(p)}">`).join('');nav('add')};
  $('#btnSheet').onclick=()=>doImp('adminImportSheet',{url:$('#sUrl').value,sheet:$('#sTab').value});$('#xf').onchange=e=>e.target.files[0]&&xlsFile(e.target.files[0]);
  $('#btnKd').onclick=()=>setApi({kode:$('#nk').value.trim()},'Kode akses diperbarui');
  $('#btnCr').onclick=()=>setApi({user:$('#cu').value.trim(),oldPass:$('#co').value,newPass:$('#cn').value},'Akun admin diperbarui');
