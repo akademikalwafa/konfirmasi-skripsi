@@ -49,8 +49,8 @@
   <div class="apage" id="p-dash">
    <div class="fl" style="justify-content:space-between;align-items:center"><h1 style="text-align:left">Dashboard Konfirmasi</h1><div class="fl"><button class="btn s w" id="btnRef">↻ Refresh</button><button class="btn s w" id="btnAdd">＋ Tambah Mahasiswa</button><button class="btn s" id="btnXls">Unduh Excel (.xlsx)</button></div></div>
    <div class="g3" id="stats"></div><div class="g2" id="charts"></div>
-   <div class="card"><div class="fl"><input class="in" id="fq" placeholder="🔍 Cari nama..."><select class="in" id="fp"></select><select class="in" id="fs"><option value="">Status: Semua</option><option>Sudah Konfirmasi</option><option>Belum Konfirmasi</option></select></div>
-    <div class="tw"><table><thead><tr><th>NAMA &amp; NIM<th>PRODI<th>JUDUL<th>KOREKSI<th>STATUS<th>WAKTU</thead><tbody id="tb"></tbody></table></div>
+   <div class="card"><div class="fl"><input class="in" id="fq" placeholder="🔍 Cari nama..."><select class="in" id="fp"></select><select class="in" id="fs"><option value="">Status: Semua</option><option>Sudah Konfirmasi</option><option>Belum Konfirmasi</option></select><select class="in" id="fe"><option value="">Boleh isi: Semua</option><option value="1">Dicentang</option><option value="0">Belum dicentang</option></select></div><small id="elInfo" style="margin:8px 0"></small>
+    <div class="tw"><table><thead><tr><th><input type="checkbox" id="selAll" title="Centang / kosongkan semua hasil filter"><th>NAMA &amp; NIM<th>PRODI<th>JUDUL<th>KOREKSI<th>STATUS<th>WAKTU</thead><tbody id="tb"></tbody></table></div>
     <div class="fl" style="justify-content:space-between;align-items:center;margin-top:10px"><small id="pgInfo"></small><div class="fl"><button class="btn s w" id="pv">‹</button><button class="btn s w" id="nx">›</button></div></div></div>
   </div>
   <div class="apage" id="p-det"></div>

@@ -48,12 +48,12 @@ function renderDone(d,dec,w){const v=f=>f==='prodi'?d.prodi:(dec[f]&&!dec[f].ok?
 
 // ===== ADMIN =====
 const cache=()=>localStorage.adm=JSON.stringify(S.adm),cur=()=>S.adm.rows.find(r=>r.id===S.det);
-function enterAdmin(){if(localStorage.adm&&!S.adm)S.adm=JSON.parse(localStorage.adm);show('admin');nav('dash');if(S.adm)renderAdm();refresh()}
+function enterAdmin(){if(localStorage.adm&&!S.adm){S.adm=JSON.parse(localStorage.adm);S.adm.rows.forEach(r=>{if(r.el===undefined)r.el=true})}show('admin');nav('dash');if(S.adm)renderAdm();refresh()}
 async function refresh(){try{S.adm=await api('adminData',{token:S.tok});cache();renderAdm()}catch(e){/Sesi/.test(e.message)?logout():toast(e.message,'err')}}
 function logout(){S.tok='';S.adm=null;localStorage.removeItem('tok');localStorage.removeItem('adm');show('home')}
 function nav(p){$$('.apage').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));$$('aside a[data-n]').forEach(a=>a.classList.toggle('on',a.dataset.n===(p==='det'||p==='add'?'dash':p)));scrollTo(0,0);if(p==='det')renderDet()}
-function renderAdm(){const R=S.adm.rows,dn=R.filter(r=>r.status===DONE).length,n=R.length,pc=n?Math.round(dn/n*100):0;
- $('#stats').innerHTML=`<div class="card stat"><small>TOTAL MAHASISWA</small><b>${n}</b></div><div class="card stat"><small>SUDAH DIKONFIRMASI</small><b style="color:var(--g)">${dn}</b><div class="bar"><i style="width:${pc}%"></i></div></div><div class="card stat"><small>BELUM DIKONFIRMASI</small><b style="color:#b87400">${n-dn}</b><small>${n?100-pc:0}% tertunda</small></div>`;
+function renderAdm(){const R=S.adm.rows.filter(r=>r.el),dn=R.filter(r=>r.status===DONE).length,n=R.length,pc=n?Math.round(dn/n*100):0;
+ $('#stats').innerHTML=`<div class="card stat"><small>TOTAL DICENTANG</small><b>${n}</b></div><div class="card stat"><small>SUDAH DIKONFIRMASI</small><b style="color:var(--g)">${dn}</b><div class="bar"><i style="width:${pc}%"></i></div></div><div class="card stat"><small>BELUM DIKONFIRMASI</small><b style="color:#b87400">${n-dn}</b><small>${n?100-pc:0}% tertunda</small></div>`;
  const pr={};R.forEach(r=>{const p=pr[r.prodi]=pr[r.prodi]||{t:0,d:0};p.t++;if(r.status===DONE)p.d++});
  $('#charts').innerHTML=`<div class="card"><b>Persentase Status Konfirmasi</b><div class="donut" style="background:conic-gradient(var(--g) 0 ${pc}%,var(--y) 0)"><span>${pc}%</span></div></div><div class="card"><b>Progres per Program Studi</b>${Object.entries(pr).map(([k,p])=>`<p><small style="display:flex;justify-content:space-between"><span>${esc(k)} (${p.t})</span><span>${p.d} selesai (${Math.round(p.d/p.t*100)}%)</span></small></p><div class="bar"><i style="width:${p.d/p.t*100}%"></i></div>`).join('')}</div>`;
  const fp=$('#fp'),v=fp.value;fp.innerHTML='<option value="">Prodi: Semua</option>'+Object.keys(pr).map(k=>`<option ${k===v?'selected':''}>${esc(k)}</option>`).join('');
@@ -62,10 +62,14 @@ function renderAdm(){const R=S.adm.rows,dn=R.filter(r=>r.status===DONE).length,n
  if(!$('#sUrl').value)$('#sUrl').value=S.adm.cfg.srcUrl;if(!$('#sTab').value)$('#sTab').value=S.adm.cfg.srcSheet;
  $('#lg').innerHTML=S.adm.log.map(l=>`<tr><td>${tm(l[0])}<td>${esc(l[1])}<td><span class="pill">${esc(l[2])}</span><td>${esc(l[3])}`).join('');
  if($('#p-det').classList.contains('on'))renderDet()}
-function tbl(){const q=$('#fq').value.toLowerCase(),p=$('#fp').value,s=$('#fs').value;
- const l=S.adm.rows.filter(r=>(!q||(r.a.nama+lat(r,'nama')+r.a.nim).toLowerCase().includes(q))&&(!p||r.prodi===p)&&(!s||r.status===s));const mx=Math.max(0,Math.ceil(l.length/10)-1);S.pg=Math.min(S.pg,mx);
- $('#tb').innerHTML=l.slice(S.pg*10,S.pg*10+10).map(r=>{const d=r.status===DONE;return`<tr class="r" data-id="${r.id}"><td><b>${esc(lat(r,'nama'))}</b><small>${esc(r.a.nim)}${r.ij?' · 📄 ijazah '+(r.file?'✓':'belum'):''}</small><td>${esc(r.prodi)}<td>${lat(r,'judul')?esc(lat(r,'judul').slice(0,40))+'…':'<span class="pill" style="background:#fee2e2;color:#b91c1c">⛔ Judul kosong</span>'}<td>${nk(r)?`<span class="pill">${nk(r)} koreksi</span>`:'<small>Tidak ada</small>'}<td><span class="pill ${d?'ok':'wait'}">${esc(r.status)}</span><td><small>${tm(r.waktu)}</small>`}).join('')||'<tr><td colspan=6>Belum ada data.';
- $('#pgInfo').textContent=`${l.length} data · hal. ${S.pg+1}/${mx+1}`;$$('#tb .r').forEach(e=>e.onclick=()=>{S.det=e.dataset.id;nav('det')})}
+function fl(){const q=$('#fq').value.toLowerCase(),p=$('#fp').value,s=$('#fs').value,e=$('#fe').value;return S.adm.rows.filter(r=>(!q||(r.a.nama+lat(r,'nama')+r.a.nim).toLowerCase().includes(q))&&(!p||r.prodi===p)&&(!s||r.status===s)&&(!e||(r.el?'1':'0')===e))}
+function tbl(){const l=fl();const mx=Math.max(0,Math.ceil(l.length/10)-1);S.pg=Math.min(S.pg,mx);
+ $('#tb').innerHTML=l.slice(S.pg*10,S.pg*10+10).map(r=>{const d=r.status===DONE;return`<tr class="r" data-id="${r.id}"><td><input type="checkbox" class="elc" data-id="${r.id}" ${r.el?'checked':''}><td><b>${esc(lat(r,'nama'))}</b><small>${esc(r.a.nim)}${r.ij?' · 📄 ijazah '+(r.file?'✓':'belum'):''}</small><td>${esc(r.prodi)}<td>${lat(r,'judul')?esc(lat(r,'judul').slice(0,40))+'…':'<span class="pill" style="background:#fee2e2;color:#b91c1c">⛔ Judul kosong</span>'}<td>${nk(r)?`<span class="pill">${nk(r)} koreksi</span>`:'<small>Tidak ada</small>'}<td><span class="pill ${d?'ok':'wait'}">${esc(r.status)}</span><td><small>${tm(r.waktu)}</small>`}).join('')||'<tr><td colspan=7>Belum ada data.';
+ $('#pgInfo').textContent=`${l.length} data · hal. ${S.pg+1}/${mx+1}`;$('#selAll').checked=l.length>0&&l.every(r=>r.el);$('#elInfo').textContent=`${S.adm.rows.filter(r=>r.el).length} dari ${S.adm.rows.length} mahasiswa dicentang (boleh mengisi konfirmasi)`;
+ $$('#tb .elc').forEach(c=>{c.parentElement.onclick=e=>e.stopPropagation();c.onchange=()=>setEl([c.dataset.id],c.checked)});
+ $$('#tb .r').forEach(e=>e.onclick=()=>{S.det=e.dataset.id;nav('det')})}
+function setEl(ids,val){const set=new Set(ids);S.adm.rows.forEach(r=>{if(set.has(r.id))r.el=val});cache();renderAdm();
+ api('adminSetEligible',{token:S.tok,ids,val}).catch(e=>{toast(e.message,'err');refresh()})}
 function renderDet(){const r=cur();if(!r)return nav('dash');const d=r.status===DONE;
  $('#p-det').innerHTML=`<button class="btn s w" id="bk">← Kembali ke Dashboard</button><div class="card"><h2 style="margin:0">${esc(lat(r,'nama'))}</h2><small>NIM ${esc(r.a.nim)} · ${esc(r.prodi)}</small><span class="pill ${d?'ok':'wait'}">${esc(r.status)}</span> <small>${d?'Dikonfirmasi '+tm(r.waktu):''}</small></div>
  <div class="card cmp tw"><b>Komparasi Data Asli vs Verifikasi Mahasiswa</b><table><thead><tr><th>ELEMEN<th>DATA ASLI<th>DATA TERBARU</thead>${NF.map(f=>`<tr class="${r.k[f]?'ch':''}"><td>${FL.find(x=>x[0]===f)[1]}<td>${r.k[f]?`<s>${esc(r.a[f])}</s>`:esc(r.a[f])}<td>${esc(lat(r,f))}${r.k[f]?' <span class="pill wait">Dikoreksi</span>':''}`).join('')}</table></div>
@@ -84,7 +88,7 @@ async function doImp(a,p){busy('#btnSheet',1);try{const r=await api(a,{token:S.t
 const KM={nama:/nama/i,nim:/nim/i,prodi:/prodi|program/i,tempat:/tempat/i,tgl:/tanggal|tgl/i,judul:/judul|skripsi/i};
 function xlsFile(file){const rd=new FileReader();rd.onload=()=>{const wb=XLSX.read(rd.result,{type:'array'}),js=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{raw:false,defval:''});
  doImp('adminImport',{rows:js.map(o=>{const x={};for(const f in KM){const k=Object.keys(o).find(h=>KM[f].test(h));x[f]=k?String(o[k]).trim():''}return x})})};rd.readAsArrayBuffer(file)}
-function xls(){const R=S.adm.rows;if(!R.length)return toast('Belum ada data','err');
+function xls(){const R=S.adm.rows.filter(r=>r.el);if(!R.length)return toast('Belum ada mahasiswa yang dicentang','err');
  const rows=R.map((r,i)=>({No:i+1,Prodi:r.prodi,'Nama Lengkap':lat(r,'nama'),NIM:lat(r,'nim'),'Tempat Lahir':lat(r,'tempat'),'Tanggal Lahir':lat(r,'tgl'),'Judul Skripsi Final':lat(r,'judul'),'Nama (Asli)':r.a.nama,'Tempat Lahir (Asli)':r.a.tempat,'Tanggal Lahir (Asli)':r.a.tgl,'Judul (Asli)':r.a.judul,'Wajib Ijazah':r.ij?'Ya':'Tidak','Link Ijazah':r.file||'',Status:r.status,'Waktu Konfirmasi':tm(r.waktu)}));
  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.min(60,Math.max(k.length,...rows.map(r=>String(r[k]).length))+2)}));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Data Konfirmasi');XLSX.writeFile(wb,'Konfirmasi_Skripsi.xlsx')}
@@ -106,8 +110,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('#btnAdm').onclick=async()=>{busy('#btnAdm',1);try{const r=await api('adminLogin',{u:$('#au').value.trim(),p:$('#ap').value});S.tok=localStorage.tok=r.token;$('#ap').value='';enterAdmin()}catch(e){toast(e.message,'err')}busy('#btnAdm',0)};
  $('#ap').onkeydown=e=>{if(e.key==='Enter')$('#btnAdm').click()};
  $$('aside a[data-n]').forEach(a=>a.onclick=()=>nav(a.dataset.n));$('#out').onclick=logout;
- ['fq','fp','fs'].forEach(i=>$('#'+i).oninput=()=>{S.pg=0;tbl()});$('#pv').onclick=()=>{S.pg=Math.max(0,S.pg-1);tbl()};$('#nx').onclick=()=>{S.pg++;tbl()};
- $('#btnRef').onclick=()=>{toast('Menyegarkan...');refresh()};$('#btnXls').onclick=xls;$('#btnTpl').onclick=tpl;$('#btnSync').onclick=syncJudul;
+ ['fq','fp','fs','fe'].forEach(i=>$('#'+i).oninput=()=>{S.pg=0;tbl()});$('#pv').onclick=()=>{S.pg=Math.max(0,S.pg-1);tbl()};$('#nx').onclick=()=>{S.pg++;tbl()};
+ $('#btnRef').onclick=()=>{toast('Menyegarkan...');refresh()};$('#btnXls').onclick=xls;$('#btnTpl').onclick=tpl;$('#btnSync').onclick=syncJudul;$('#selAll').onchange=e=>setEl(fl().map(r=>r.id),e.target.checked);
  $('#btnAddSave').onclick=admAdd;$('#addBk').onclick=()=>nav('dash');$('#btnAdd').onclick=()=>{$('#dlProdi').innerHTML=[...new Set(S.adm.rows.map(r=>r.prodi))].map(p=>`<option value="${esc(p)}">`).join('');nav('add')};
  $('#btnSheet').onclick=()=>doImp('adminImportSheet',{url:$('#sUrl').value,sheet:$('#sTab').value});$('#xf').onchange=e=>e.target.files[0]&&xlsFile(e.target.files[0]);
  $('#btnKd').onclick=()=>setApi({kode:$('#nk').value.trim()},'Kode akses diperbarui');
