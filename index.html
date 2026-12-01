@@ -49,7 +49,7 @@
   <div class="apage" id="p-dash">
    <div class="fl" style="justify-content:space-between;align-items:center"><h1 style="text-align:left">Dashboard Konfirmasi</h1><div class="fl"><button class="btn s w" id="btnRef">↻ Refresh</button><button class="btn s w" id="btnAdd">＋ Tambah Mahasiswa</button><button class="btn s" id="btnXls">Unduh Excel (.xlsx)</button></div></div>
    <div class="g3" id="stats"></div><div class="g2" id="charts"></div>
-   <div class="card"><div class="fl"><input class="in" id="fq" placeholder="🔍 Cari nama..."><select class="in" id="fp"></select><select class="in" id="fs"><option value="">Status: Semua</option><option>Sudah Konfirmasi</option><option>Belum Konfirmasi</option></select><select class="in" id="ft"></select><select class="in" id="fm"></select><select class="in" id="fk"></select></div>
+   <div class="card"><div class="fl"><input class="in" id="fq" placeholder="🔍 Cari nama..."><select class="in" id="fp"></select><select class="in" id="fs"><option value="">Status: Semua</option><option>Sudah Konfirmasi</option><option>Belum Konfirmasi</option></select><select class="in" id="ft"></select><select class="in" id="fm"></select><select class="in" id="fk"></select><select class="in" id="fj"><option value="">Judul: Semua</option><option value="1">Diisi mahasiswa (revisi belum selesai)</option></select></div>
     <div class="tw"><table><thead><tr><th>NAMA &amp; NIM<th>PRODI<th>JUDUL<th>KOREKSI<th>STATUS<th>WAKTU</thead><tbody id="tb"></tbody></table></div>
     <div class="fl" style="justify-content:space-between;align-items:center;margin-top:10px"><small id="pgInfo"></small><div class="fl"><button class="btn s w" id="pv">‹</button><button class="btn s w" id="nx">›</button></div></div></div>
   </div>
@@ -71,6 +71,11 @@
     <label class="chk"><input type="checkbox" id="reset"> Reset konfirmasi untuk NIM yang sama (hati-hati)</label>
     <div class="fl" style="margin-top:10px"><button class="btn s" id="btnSheet">Sinkronkan &amp; Impor (Sheets)</button><button class="btn s w" id="btnTpl">⬇ Unduh Template Excel</button><label class="btn s w">Unggah Excel (.xlsx)<input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden></label></div>
     <small style="margin-top:8px">Kolom dipetakan otomatis dari header: Prodi, Nama Lengkap, NIM, Tempat Lahir, Tanggal Lahir, Judul Skripsi Final. Contoh: <i>Ekonomi Syariah | Hera Istiana | 20190801042 | Jakarta | 14 Mei 2001 | Pengaruh Literasi…</i> — unduh template untuk melihat format dan petunjuk lengkap.</small></div>
+   <div class="card"><h3>Pembatas Sinkronisasi dari Aplikasi Lain</h3>
+    <label class="chk"><input type="checkbox" id="sKunci"> Kunci sinkronisasi sekarang</label>
+    <small style="margin-top:10px">Atau otomatis terkunci mulai</small><input class="in" type="datetime-local" id="sBatas">
+    <small style="margin:8px 0">Saat terkunci, tombol sinkronisasi identitas, judul final, dan impor Google Sheets ditolak agar tidak tumpang tindih dengan aplikasi surat. Unggah Excel dan Tambah Mahasiswa manual tidak terpengaruh. Kosongkan waktu dan hilangkan centang untuk membuka lagi.</small>
+    <b id="sInfo"></b><div style="margin-top:10px"><button class="btn s" id="btnSKunci">Simpan Pembatas</button></div></div>
    <div class="card"><h3>Sinkronisasi Identitas Mahasiswa dari Aplikasi Lain</h3>
     <input class="in" id="iUrl" placeholder="URL / ID Spreadsheet (sheet Mahasiswa)"><input class="in" id="iTab" placeholder="Nama sheet" value="Mahasiswa">
     <small style="margin:8px 0">Membaca kolom <b>nim, nama, prodi, tahun_masuk, kelas</b> (+ tempat_lahir / tanggal_lahir bila ada). Hanya status <b>Aktif</b>. Mahasiswa baru masuk dalam keadaan <b>belum dicentang</b>; yang sudah konfirmasi tidak ditimpa. Gunakan tombol ini (bukan Impor di atas) untuk sheet tersebut.</small>
